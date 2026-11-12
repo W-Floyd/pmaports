@@ -15,7 +15,9 @@ Wants=mobis-g5w-micomd.service mobis-g5w-gpsd.service
 # -gpsd: the cluster's compass from gpsd's track (local gpsd, fed by hippod).
 # -precondition: battery conditioning asked of the car while the route leads
 # to a fast charger, or when asked for in LIVI; LIVI's setting turns it off.
-ExecStart=/usr/bin/micom-livi -tap /run/micomd.sock -url http://127.0.0.1:4000/telemetry -capacity-kwh 77.4 -input /run/micomd.input -units imperial -gpsd 127.0.0.1:2947 -precondition
+# -ev-schedule-writes: LIVI's edits of the car's departure timers and off-peak
+# window, sent back while parked (micomd's -allow-dangerous-msg).
+ExecStart=/usr/bin/micom-livi -tap /run/micomd.sock -url http://127.0.0.1:4000/telemetry -capacity-kwh 77.4 -input /run/micomd.input -units imperial -gpsd 127.0.0.1:2947 -precondition -ev-schedule-writes
 Restart=on-failure
 RestartSec=5
 ProtectSystem=full
