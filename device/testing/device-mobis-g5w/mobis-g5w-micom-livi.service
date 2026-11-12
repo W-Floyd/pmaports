@@ -17,6 +17,8 @@ Wants=mobis-g5w-micomd.service mobis-g5w-gpsd.service
 # to a fast charger, or when asked for in LIVI; LIVI's setting turns it off.
 # -ev-schedule-writes: LIVI's edits of the car's departure timers and off-peak
 # window, sent back while parked (micomd's -allow-dangerous-msg).
+# -ev-charge-writes (off until a first write is checked in the car): LIVI's
+# changes of the AC/DC charge limits and AC charging current, likewise.
 ExecStart=/usr/bin/micom-livi -tap /run/micomd.sock -url http://127.0.0.1:4000/telemetry -capacity-kwh 77.4 -input /run/micomd.input -units imperial -gpsd 127.0.0.1:2947 -precondition -ev-schedule-writes
 Restart=on-failure
 RestartSec=5
