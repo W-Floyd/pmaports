@@ -46,6 +46,7 @@ source="
 	mobis-g5w-amp.sh
 	mobis-g5w-amp.service
 	mobis-g5w-tmp.conf
+	80-mobis-g5w.preset
 	50-mobis-g5w.json
 	50_mobis-g5w.gschema.override
 	monitors.xml
@@ -133,6 +134,12 @@ systemd() {
 	# RAM (10-min-memory.conf); this unit has 1.6 GB, with zram swap behind it.
 	install -Dm644 "$srcdir"/mobis-g5w-tmp.conf \
 		"$subpkgdir"/usr/lib/systemd/system/tmp.mount.d/50-mobis-g5w.conf
+	# No tuned: the kernel has no cpufreq or cpuidle driver, so its profile
+	# sets nothing, yet its and tuned-ppd's Python start-up took 13 s of a cold
+	# boot alongside the shell's. Ahead of postmarketos-base-systemd's
+	# 90-base.preset, which enables both.
+	install -Dm644 "$srcdir"/80-mobis-g5w.preset \
+		"$subpkgdir"/usr/lib/systemd/system-preset/80-mobis-g5w.preset
 	# With LIVI's units, on the shell's sound server. Not a user unit: an SSH
 	# login's manager would start it there, and its pactl autospawn a second
 	# sound server, which also claims the Bluetooth audio profiles.

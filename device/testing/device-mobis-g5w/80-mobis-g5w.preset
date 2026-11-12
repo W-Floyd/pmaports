@@ -1,0 +1,2 @@
+disable tuned.service
+disable tuned-ppd.service
