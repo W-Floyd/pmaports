@@ -1,5 +1,5 @@
 #!/bin/sh
-# The amp follows the session's sound. Its mute and volume are the micom's, so
+# The amp follows the LIVI shell's sound server. Its mute and volume are the micom's, so
 # the default sink's state is mirrored onto them with stock's own frames
 # (captured from the stock micomd's UART, sent through micomd's control socket,
 # which refuses anything not on its allowed list):
@@ -22,6 +22,8 @@ REL=ff85020102380003020042
 FALLBACK=22
 START=40%
 
+# Fails while the socket is unreachable: micomd recreates it root-only when it
+# moves to the car's variant, before its unit hands it to wheel again.
 send() { micomd -send "$C" "$1" >/dev/null 2>&1; }
 
 level() {
@@ -37,44 +39,65 @@ volume_frame() {
 	printf 'ff85020102030002%02x%02x' $b $((0x7a ^ b))
 }
 
-# micomd's control socket and the sound server come up around login.
+# micomd's control socket and the sound server come up with the shell.
 until [ -S "$C" ] && pactl info >/dev/null 2>&1; do sleep 1; done
 pactl set-sink-volume @DEFAULT_SINK@ "$START"
 
+# A step counts as done only once micomd took its frames; a failed one is
+# retried on the next event or tick.
 state=
+ready=
 sent=
 apply() {
 	case "$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null)" in
 	*yes)
 		[ "$state" = muted ] && return
-		send $SET
+		send $SET || return
 		state=muted
 		;;
 	*no)
 		l=$(level)
-		if [ -z "$state" ]; then
-			send $SET
-			send $MODE
-			send "$(volume_frame "$l")"
+		if [ -z "$ready" ]; then
+			send $SET && send $MODE && send "$(volume_frame "$l")" || return
 			sent=$l
+			ready=1
 			# stock waits 0.2-1.3 s before the release
 			sleep 0.3
 		fi
 		if [ "$state" != up ]; then
-			send $REL
+			send $REL || return
 			state=up
 		fi
 		if [ "$l" != "$sent" ]; then
-			send "$(volume_frame "$l")"
+			send "$(volume_frame "$l")" || return
 			sent=$l
 		fi
 		;;
 	esac
 }
 
-apply
-pactl subscribe | while read -r l; do
+retry=
+try() {
+	if apply; then
+		retry=
+	else
+		[ -n "$retry" ] || echo "micomd took no frame on $C, retrying" >&2
+		retry=1
+	fi
+}
+
+try
+# Ticks drive the retries; both end with the sound server, and the unit
+# restarts the script for the next one.
+{
+	pactl subscribe &
+	while kill -0 $! 2>/dev/null; do
+		sleep 2
+		echo tick
+	done
+} | while read -r l; do
 	case "$l" in
-	*"on sink "* | *"on server"*) apply ;;
+	tick) [ -n "$retry" ] && try ;;
+	*"on sink "* | *"on server"*) try ;;
 	esac
 done

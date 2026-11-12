@@ -133,12 +133,16 @@ systemd() {
 	# RAM (10-min-memory.conf); this unit has 1.6 GB, with zram swap behind it.
 	install -Dm644 "$srcdir"/mobis-g5w-tmp.conf \
 		"$subpkgdir"/usr/lib/systemd/system/tmp.mount.d/50-mobis-g5w.conf
-	# Per session: it follows that session's sound server.
+	# With LIVI's units, on the shell's sound server. Not a user unit: an SSH
+	# login's manager would start it there, and its pactl autospawn a second
+	# sound server, which also claims the Bluetooth audio profiles.
 	install -Dm644 "$srcdir"/mobis-g5w-amp.service \
-		"$subpkgdir"/usr/lib/systemd/user/mobis-g5w-amp.service
-	mkdir -p "$subpkgdir"/usr/lib/systemd/user/default.target.wants
-	ln -s ../mobis-g5w-amp.service \
-		"$subpkgdir"/usr/lib/systemd/user/default.target.wants/mobis-g5w-amp.service
+		"$subpkgdir"/usr/lib/systemd/system/mobis-g5w-amp.service
+	for u in livi-shell-core livi-shell; do
+		mkdir -p "$subpkgdir"/usr/lib/systemd/system/$u.service.wants
+		ln -s ../mobis-g5w-amp.service \
+			"$subpkgdir"/usr/lib/systemd/system/$u.service.wants/mobis-g5w-amp.service
+	done
 }
 
 sha512sums=""

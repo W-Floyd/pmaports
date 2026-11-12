@@ -1,12 +1,20 @@
 [Unit]
-Description=Mirror the sound server's mute onto the head unit's amp
-After=pulseaudio.service pipewire-pulse.service
+Description=Mirror the LIVI shell's sound server's mute and volume onto the head unit's amp
+# Pulled in by LIVI's units, so nothing runs without LIVI. Its sound server is
+# autospawned by whichever of them connects first, and lives in that unit.
+After=mobis-g5w-micomd.service livi-shell-core.service livi-shell.service
+PartOf=livi-shell-core.service livi-shell.service
 
 [Service]
-# Talks to micomd's control socket (group wheel) and the session's sound server.
+# The shell's user and server; an explicit server also keeps pactl from
+# autospawning one of its own while the shell's is not up yet.
+User=user
+SupplementaryGroups=wheel audio
+Environment=PULSE_SERVER=unix:/run/livi-shell/pulse/native
 ExecStart=/usr/libexec/mobis-g5w-amp
+# Also when the server goes, so the next one gets the amp brought up again.
 Restart=always
 RestartSec=2
 
 [Install]
-WantedBy=default.target
+WantedBy=livi-shell-core.service livi-shell.service
