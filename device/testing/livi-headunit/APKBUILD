@@ -220,7 +220,7 @@ package() {
 # limit upstream's installer sets through pam_limits is LimitRTPRIO.
 _kiosk() {
 	pkgdesc="Start LIVI on tty1 at boot"
-	depends="$pkgname=$pkgver-r$pkgrel seatd"
+	depends="$pkgname=$pkgver-r$pkgrel seatd pipewire pipewire-pulse wireplumber alsa-utils"
 	install -Dm755 /dev/stdin "$subpkgdir"/usr/lib/systemd/system-generators/livi-kiosk-generator <<-'EOF'
 	#!/bin/sh
 	# $1: the generator's output directory.
@@ -252,6 +252,7 @@ _kiosk() {
 	SupplementaryGroups=video input audio render
 	WorkingDirectory=$home
 	RuntimeDirectory=livi-kiosk
+	RuntimeDirectoryPreserve=yes
 	TTYPath=/dev/tty1
 	TTYReset=yes
 	TTYVHangup=yes
@@ -270,6 +271,46 @@ _kiosk() {
 	WantedBy=multi-user.target
 	UNIT
 	ln -sf ../livi-kiosk.service "$1/multi-user.target.wants/livi-kiosk.service"
+	# LIVI plays through PulseAudio's protocol: PipeWire, as the kiosk's user and in
+	# the kiosk's XDG_RUNTIME_DIR (no logind session starts a user manager). The amp
+	# unit (device-mobis-g5w) follows this server's volume onto the head unit's amp.
+	prev=
+	for n in pipewire wireplumber pipewire-pulse; do
+		cat > "$1/livi-$n.service" <<-UNIT
+		[Unit]
+		Description=LIVI sound server: $n
+		Before=livi-kiosk.service
+		${prev:+BindsTo=$prev
+		After=$prev}
+
+		[Service]
+		Type=simple
+		User=$name
+		SupplementaryGroups=audio
+		RuntimeDirectory=livi-kiosk
+		RuntimeDirectoryPreserve=yes
+		Environment=HOME=$home XDG_RUNTIME_DIR=/run/livi-kiosk
+		LimitRTPRIO=95
+		LimitMEMLOCK=infinity
+		ExecStart=/usr/bin/$n
+		Restart=always
+		RestartSec=2
+
+		[Install]
+		WantedBy=multi-user.target
+		UNIT
+		ln -sf ../livi-$n.service "$1/multi-user.target.wants/livi-$n.service"
+		prev=livi-$n.service
+	done
+	# The amp follows this server, not the shell's.
+	mkdir -p "$1/mobis-g5w-amp.service.d" "$1/livi-kiosk.service.wants"
+	cat > "$1/mobis-g5w-amp.service.d/kiosk.conf" <<-UNIT
+	[Unit]
+	After=livi-pipewire-pulse.service
+	[Service]
+	Environment=PULSE_SERVER=unix:/run/livi-kiosk/pulse/native
+	UNIT
+	ln -sf /usr/lib/systemd/system/mobis-g5w-amp.service "$1/livi-kiosk.service.wants/mobis-g5w-amp.service"
 	EOF
 	# seatd's own socket group is video, which the kiosk unit joins.
 	install -Dm644 /dev/stdin "$subpkgdir"/usr/lib/systemd/system/livi-seatd.service <<-'EOF'
