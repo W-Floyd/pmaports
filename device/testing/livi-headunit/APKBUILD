@@ -240,7 +240,7 @@ _kiosk() {
 	[Service]
 	Type=simple
 	User=$name
-	SupplementaryGroups=video input audio
+	SupplementaryGroups=video input audio render
 	WorkingDirectory=$home
 	RuntimeDirectory=livi-kiosk
 	TTYPath=/dev/tty1
