@@ -21,9 +21,9 @@ while :; do
 		done
 		ps -eo pid,etime,args 2>&1 | grep -E 'gnome-shell|gdm|mutter|plymouth|splash|Xwayland|weston|cage|sway' | grep -v grep
 	} > "$D/display.txt" 2>&1
-	# What LIVI did: its kiosk and seat units, its compositor's own log (in the
+	# What LIVI did: its shell, core and seat units, its compositor's own log (in the
 	# user's home, which is not on the stick), and any crash it left.
-	journalctl -b --no-pager -u livi-kiosk -u livi-seatd > "$D/kiosk.txt" 2>&1
+	journalctl -b --no-pager -u livi-shell -u livi-shell-core -u seatd -u livi-pipewire -u livi-wireplumber -u livi-pipewire-pulse -u mobis-g5w-amp -u mobis-g5w-volkeys > "$D/kiosk.txt" 2>&1
 	coredumpctl list --no-pager > "$D/coredumps.txt" 2>&1
 	for l in /home/*/.config/LIVI/log; do
 		[ -d "$l" ] || continue

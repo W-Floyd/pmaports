@@ -2,7 +2,7 @@
 # in nura/tries and goes back to the other slot after 3 it did not see confirmed.
 [Unit]
 Description=Confirm the nura slot that booted
-After=multi-user.target livi-kiosk.service
+After=multi-user.target livi-shell.service
 ConditionKernelCommandLine=pmos_root=/run/nura/root
 ConditionPathExists=/mnt/nura-stick/nura/current
 

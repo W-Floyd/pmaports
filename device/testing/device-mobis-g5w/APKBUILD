@@ -52,6 +52,10 @@ source="
 	mobis-g5w-amp.service
 	mobis-g5w-volkeys.sh
 	mobis-g5w-volkeys.service
+	livi-pipewire.service
+	livi-wireplumber.service
+	livi-pipewire-pulse.service
+	nura-livi-shell.conf
 	mobis-g5w-tmp.conf
 	80-mobis-g5w.preset
 	50-mobis-g5w.json
@@ -171,13 +175,18 @@ systemd() {
 		ln -s ../mobis-g5w-amp.service \
 			"$subpkgdir"/usr/lib/systemd/system/$u.service.wants/mobis-g5w-amp.service
 	done
-	# The volume keys: the kiosk's unit is generated (livi-headunit-kiosk), so
-	# only its .wants directory is packaged.
-	install -Dm644 "$srcdir"/mobis-g5w-volkeys.service \
-		"$subpkgdir"/usr/lib/systemd/system/mobis-g5w-volkeys.service
-	mkdir -p "$subpkgdir"/usr/lib/systemd/system/livi-kiosk.service.wants
-	ln -s ../mobis-g5w-volkeys.service \
-		"$subpkgdir"/usr/lib/systemd/system/livi-kiosk.service.wants/mobis-g5w-volkeys.service
+	# The shell's sound server (PipeWire; the amp above follows it) and the volume
+	# keys, started with the shell. Only the .wants directory of livi-shell.service
+	# is ours: the unit is livi-shell's. The drop-in makes a shell that will not
+	# stay up reboot the unit, which NEMESIS.sh counts toward the other slot.
+	_u="$subpkgdir"/usr/lib/systemd/system
+	mkdir -p "$_u"/livi-shell.service.wants
+	for n in livi-pipewire livi-wireplumber livi-pipewire-pulse mobis-g5w-volkeys; do
+		install -Dm644 "$srcdir"/$n.service "$_u"/$n.service
+		ln -s ../$n.service "$_u"/livi-shell.service.wants/$n.service
+	done
+	install -Dm644 "$srcdir"/nura-livi-shell.conf \
+		"$_u"/livi-shell.service.d/nura.conf
 }
 
 sha512sums=""

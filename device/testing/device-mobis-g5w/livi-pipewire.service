@@ -1,0 +1,16 @@
+[Unit]
+Description=LIVI shell's sound server: pipewire
+Before=livi-shell.service
+
+[Service]
+Type=simple
+User=user
+SupplementaryGroups=audio
+RuntimeDirectory=livi-shell
+RuntimeDirectoryPreserve=yes
+Environment=HOME=/home/user XDG_RUNTIME_DIR=/run/livi-shell
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+ExecStart=/usr/bin/pipewire
+Restart=always
+RestartSec=2

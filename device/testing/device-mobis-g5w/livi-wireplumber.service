@@ -1,0 +1,18 @@
+[Unit]
+Description=LIVI shell's sound server: wireplumber
+Before=livi-shell.service
+BindsTo=livi-pipewire.service
+After=livi-pipewire.service
+
+[Service]
+Type=simple
+User=user
+SupplementaryGroups=audio
+RuntimeDirectory=livi-shell
+RuntimeDirectoryPreserve=yes
+Environment=HOME=/home/user XDG_RUNTIME_DIR=/run/livi-shell
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+ExecStart=/usr/bin/wireplumber
+Restart=always
+RestartSec=2
