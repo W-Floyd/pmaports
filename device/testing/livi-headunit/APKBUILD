@@ -60,8 +60,6 @@ makedepends_host="
 # net: rustup and cargo fetch the toolchain and the crates
 options="net !check !strip pmb:cross-native2"
 subpackages="$pkgname-kiosk:_kiosk:noarch"
-# /usr/local is not a package's to fill: the post-install links the helper there
-install="$pkgname.post-install"
 
 _target=armv7-unknown-linux-musleabihf
 _host=aarch64-unknown-linux-musl

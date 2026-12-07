@@ -1,6 +1,0 @@
-#!/bin/sh
-# The Wi-Fi access point's unit runs the helper from /usr/local/sbin, and LIVI's
-# installer would copy it there; the squashfs root is read-only, so link it.
-mkdir -p /usr/local/sbin
-ln -sf /usr/lib/livi/resources/driver/livi-helperd /usr/local/sbin/livi-helperd
-exit 0
