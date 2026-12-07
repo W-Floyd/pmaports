@@ -28,3 +28,8 @@ deviceinfo_generate_extlinux_config="true"
 # the CODA, LIVI's compositor and the display exhausted the default 64 MiB, and
 # the main picture stayed black.
 deviceinfo_kernel_cmdline="ignore_loglevel clk_ignore_unused pd_ignore_unused cma=128M"
+
+# No zram swap: the 7.3 kernel oopses in swap_put_entries_cluster when a process
+# exits with pages in swap (NULL dereference, then kswapd spins on the lock it
+# held and the unit hangs).
+deviceinfo_zram_swap_pct="0"

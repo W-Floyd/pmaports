@@ -161,7 +161,7 @@ systemd() {
 	# /tmp in RAM. The root file system is ext4 in an image file on the FAT USB
 	# stick: a large file written to /tmp there saturated the stick and stalled
 	# the desktop. postmarketos-base-systemd keeps tmp.mount off below 2 GB of
-	# RAM (10-min-memory.conf); this unit has 1.6 GB, with zram swap behind it.
+	# RAM (10-min-memory.conf); this unit has 1.6 GB and no swap.
 	install -Dm644 "$srcdir"/mobis-g5w-tmp.conf \
 		"$subpkgdir"/usr/lib/systemd/system/tmp.mount.d/50-mobis-g5w.conf
 	# No tuned: the kernel has no cpufreq or cpuidle driver, so its profile
