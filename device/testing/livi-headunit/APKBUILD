@@ -261,7 +261,8 @@ _kiosk() {
 	Environment=LIVI_KIOSK=1 XDG_RUNTIME_DIR=/run/livi-kiosk LIBSEAT_BACKEND=seatd
 	LimitRTPRIO=95
 	ExecStart=/usr/bin/livi
-	ExecStopPost=+/usr/bin/systemctl --no-block start getty@tty1.service
+	# No getty on tty1 when LIVI stops: starting it stops this unit again (it
+	# Conflicts with getty@tty1), and a unit stopped that way is not restarted.
 	Restart=always
 	RestartSec=3
 
