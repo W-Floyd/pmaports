@@ -205,46 +205,70 @@ package() {
 	EOF
 }
 
-# Boots straight into LIVI on tty1 (no desktop): upstream's kiosk unit with its
-# template fields filled in. Needs the image's user (pmbootstrap's "user") and
-# systemd-logind for the seat; the PAM service gives it a logind session
-# (XDG_RUNTIME_DIR) and the limits upstream's installer relies on.
+# Boots straight into LIVI on tty1 (no desktop). Upstream's kiosk unit has its
+# template fields (user, home, binary) filled in by LIVI's installer; here a
+# generator does it at each boot, from /etc/passwd: the first regular account
+# (uid 1000-59999, a login shell), or LIVI_USER in /etc/livi-kiosk.conf. With no
+# such account it generates nothing, so LIVI never runs as root.
+#
+# The seat comes from seatd (libseat's seatd backend), not logind: no PAM
+# session, so XDG_RUNTIME_DIR is the unit's RuntimeDirectory, and the real-time
+# limit upstream's installer sets through pam_limits is LimitRTPRIO.
 _kiosk() {
 	pkgdesc="Start LIVI on tty1 at boot"
-	depends="$pkgname=$pkgver-r$pkgrel"
-	install -Dm644 /dev/stdin "$subpkgdir"/usr/lib/systemd/system/livi-kiosk.service <<-'EOF'
+	depends="$pkgname=$pkgver-r$pkgrel seatd"
+	install -Dm755 /dev/stdin "$subpkgdir"/usr/lib/systemd/system-generators/livi-kiosk-generator <<-'EOF'
+	#!/bin/sh
+	# $1: the generator's output directory.
+	LIVI_USER=
+	[ -r /etc/livi-kiosk.conf ] && . /etc/livi-kiosk.conf
+	if [ -n "$LIVI_USER" ]; then
+		entry=$(awk -F: -v u="$LIVI_USER" '$1 == u { print $1 ":" $6; exit }' /etc/passwd)
+	else
+		entry=$(awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 ":" $6; exit }' /etc/passwd)
+	fi
+	[ -n "$entry" ] || exit 0
+	name=${entry%%:*} home=${entry#*:}
+	mkdir -p "$1/multi-user.target.wants"
+	cat > "$1/livi-kiosk.service" <<-UNIT
 	[Unit]
 	Description=LIVI kiosk
-	After=systemd-user-sessions.service systemd-logind.service getty@tty1.service
+	After=systemd-user-sessions.service livi-seatd.service getty@tty1.service
+	Requires=livi-seatd.service
 	Conflicts=getty@tty1.service
 
 	[Service]
 	Type=simple
-	User=user
-	PAMName=livi-kiosk
-	WorkingDirectory=/home/user
+	User=$name
+	SupplementaryGroups=video input audio
+	WorkingDirectory=$home
+	RuntimeDirectory=livi-kiosk
 	TTYPath=/dev/tty1
 	TTYReset=yes
 	TTYVHangup=yes
 	StandardInput=tty-fail
 	StandardOutput=journal
 	StandardError=inherit
-	Environment=LIVI_KIOSK=1
+	Environment=LIVI_KIOSK=1 XDG_RUNTIME_DIR=/run/livi-kiosk LIBSEAT_BACKEND=seatd
+	LimitRTPRIO=95
 	ExecStart=/usr/bin/livi
 	ExecStopPost=+/usr/bin/systemctl --no-block start getty@tty1.service
 	Restart=no
 
 	[Install]
 	WantedBy=multi-user.target
+	UNIT
+	ln -sf ../livi-kiosk.service "$1/multi-user.target.wants/livi-kiosk.service"
 	EOF
-	install -Dm644 /dev/stdin "$subpkgdir"/etc/pam.d/livi-kiosk <<-'EOF'
-	auth     required pam_permit.so
-	account  required pam_permit.so
-	session  required pam_limits.so
-	session  required pam_systemd.so
+	# seatd's own socket group is video, which the kiosk unit joins.
+	install -Dm644 /dev/stdin "$subpkgdir"/usr/lib/systemd/system/livi-seatd.service <<-'EOF'
+	[Unit]
+	Description=Seat management for the LIVI kiosk
+
+	[Service]
+	ExecStart=/usr/bin/seatd -g video
+	Restart=on-failure
 	EOF
-	mkdir -p "$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants
-	ln -s ../livi-kiosk.service "$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants/livi-kiosk.service
 }
 
 sha512sums=""
