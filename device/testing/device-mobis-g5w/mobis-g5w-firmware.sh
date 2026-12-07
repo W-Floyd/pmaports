@@ -20,7 +20,7 @@ for f in HF ICC VR FAC Siri VM VRRear; do
 	done
 done
 
-# The loader mounts the stock partition and copies from it (about 3 s of the
+# The loader (files land in /run/fwl/target, the kernel's firmware path) mounts the stock partition and copies from it (about 3 s of the
 # boot), and the files never change: after the first boot they are kept in
 # /var (nura/data.img on a read-only root) and checked by sha256, and the
 # partition is not touched again. The key is this script's own hash, so a new
@@ -30,7 +30,7 @@ KEY=$(sha256sum "$0" | cut -d' ' -f1)
 cached() {
 	[ "$(cat "$CACHE/key" 2>/dev/null)" = "$KEY" ] || return 1
 	(cd "$CACHE/fw" && sha256sum -c ../sums >/dev/null 2>&1) || return 1
-	mkdir -p /run/fwl && cp -a "$CACHE/fw/." /run/fwl/
+	mkdir -p /run/fwl/target && cp -a "$CACHE/fw/." /run/fwl/target/
 }
 fetch() {
 	msm-firmware-loader --vendor generic --partitions system --copy --base /run/fwl \
@@ -46,9 +46,9 @@ fetch() {
 }
 if ! cached; then
 	fetch
-	if [ -s /run/fwl/brcm/brcmfmac4359-sdio.bin ]; then
+	if [ -s /run/fwl/target/brcm/brcmfmac4359-sdio.bin ]; then
 		rm -rf "$CACHE.new" && mkdir -p "$CACHE.new/fw" &&
-			cp -a /run/fwl/. "$CACHE.new/fw/" &&
+			cp -a /run/fwl/target/. "$CACHE.new/fw/" &&
 			(cd "$CACHE.new/fw" && find . -type f | sort | xargs sha256sum > ../sums) &&
 			echo "$KEY" > "$CACHE.new/key" && sync &&
 			rm -rf "$CACHE" && mv "$CACHE.new" "$CACHE" || rm -rf "$CACHE.new"
