@@ -56,6 +56,7 @@ source="
 	livi-wireplumber.service
 	livi-pipewire-pulse.service
 	nura-livi-shell.conf
+	nura-no-polkit-vconsole.conf
 	mobis-g5w-tmp.conf
 	80-mobis-g5w.preset
 	50-mobis-g5w.json
@@ -187,6 +188,10 @@ systemd() {
 	done
 	install -Dm644 "$srcdir"/nura-livi-shell.conf \
 		"$_u"/livi-shell.service.d/nura.conf
+	for n in polkit systemd-vconsole-setup; do
+		install -Dm644 "$srcdir"/nura-no-polkit-vconsole.conf \
+			"$_u"/$n.service.d/nura.conf
+	done
 }
 
 sha512sums=""
