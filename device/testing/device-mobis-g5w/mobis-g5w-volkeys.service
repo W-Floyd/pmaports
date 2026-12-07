@@ -1,0 +1,15 @@
+[Unit]
+Description=Volume keys of the head unit's micom to the sound server's volume
+After=livi-pipewire-pulse.service mobis-g5w-micomd.service
+PartOf=livi-kiosk.service
+
+[Service]
+User=user
+SupplementaryGroups=input audio
+Environment=PULSE_SERVER=unix:/run/livi-kiosk/pulse/native
+ExecStart=/usr/libexec/mobis-g5w-volkeys
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=livi-kiosk.service
