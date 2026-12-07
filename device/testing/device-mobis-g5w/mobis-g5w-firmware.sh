@@ -20,16 +20,40 @@ for f in HF ICC VR FAC Siri VM VRRear; do
 	done
 done
 
-msm-firmware-loader --vendor generic --partitions system --copy --base /run/fwl \
-	"$@" \
-	--rule fw_bcmdhd.bin=brcm/brcmfmac4359-sdio.bin \
-	--rule bcmdhd.cal=brcm/brcmfmac4359-sdio.txt \
-	--rule 89359.clm_blob=brcm/brcmfmac4359-sdio.clm_blob \
-	--rule bcm4349.hcd=brcm/BCM4349B1.hcd \
-	--rule bcm4349.hcd=brcm/BCM.hcd \
-	--rule bcm4349.hcd_E0300=brcm/bcm4349.hcd_E0300 \
-	--rule 'vpu_lib.ko@bit_code_319=vpu/tcc803x/bit_code_319?prefix=4d580000000000000000000000000000' \
-	--rule 'hevc_lib.ko@bit_code=vpu/tcc803x/hevc_bit_code'
+# The loader mounts the stock partition and copies from it (about 3 s of the
+# boot), and the files never change: after the first boot they are kept in
+# /var (nura/data.img on a read-only root) and checked by sha256, and the
+# partition is not touched again. The key is this script's own hash, so a new
+# rule set fetches them afresh; a cache that fails its check is ignored.
+CACHE=/var/lib/nura/firmware
+KEY=$(sha256sum "$0" | cut -d' ' -f1)
+cached() {
+	[ "$(cat "$CACHE/key" 2>/dev/null)" = "$KEY" ] || return 1
+	(cd "$CACHE/fw" && sha256sum -c ../sums >/dev/null 2>&1) || return 1
+	mkdir -p /run/fwl && cp -a "$CACHE/fw/." /run/fwl/
+}
+fetch() {
+	msm-firmware-loader --vendor generic --partitions system --copy --base /run/fwl \
+		"$@" \
+		--rule fw_bcmdhd.bin=brcm/brcmfmac4359-sdio.bin \
+		--rule bcmdhd.cal=brcm/brcmfmac4359-sdio.txt \
+		--rule 89359.clm_blob=brcm/brcmfmac4359-sdio.clm_blob \
+		--rule bcm4349.hcd=brcm/BCM4349B1.hcd \
+		--rule bcm4349.hcd=brcm/BCM.hcd \
+		--rule bcm4349.hcd_E0300=brcm/bcm4349.hcd_E0300 \
+		--rule 'vpu_lib.ko@bit_code_319=vpu/tcc803x/bit_code_319?prefix=4d580000000000000000000000000000' \
+		--rule 'hevc_lib.ko@bit_code=vpu/tcc803x/hevc_bit_code'
+}
+if ! cached; then
+	fetch
+	if [ -s /run/fwl/brcm/brcmfmac4359-sdio.bin ]; then
+		rm -rf "$CACHE.new" && mkdir -p "$CACHE.new/fw" &&
+			cp -a /run/fwl/. "$CACHE.new/fw/" &&
+			(cd "$CACHE.new/fw" && find . -type f | sort | xargs sha256sum > ../sums) &&
+			echo "$KEY" > "$CACHE.new/key" && sync &&
+			rm -rf "$CACHE" && mv "$CACHE.new" "$CACHE" || rm -rf "$CACHE.new"
+	fi
+fi
 
 # The firmware's vendor glue (wcc) needs brcmfmac loaded first.
 for m in brcmutil brcmfmac brcmfmac-wcc; do
