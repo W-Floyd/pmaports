@@ -127,6 +127,11 @@ package() {
 	install -Dm755 "$_r"/livi-gst-host "$_d"/resources/gst-host/livi-gst-host
 	install -Dm755 "$_r"/livi-compositor "$_d"/resources/compositor/livi-compositor
 
+	# The Wi-Fi access point's unit runs the helper from here, and LIVI's installer
+	# would copy it; /usr/local is read-only on the squashfs root, so it is a link.
+	install -d "$pkgdir"/usr/local/sbin
+	ln -s /usr/lib/livi/resources/driver/livi-helperd "$pkgdir"/usr/local/sbin/livi-helperd
+
 	_a="$builddir"/../assets/linux
 	for f in 99-LIVI.rules.template 99-LIVI-helper.sudoers.template \
 		livi-wifi-ap.service.template 99-LIVI-wifi-ap.sudoers.template \
