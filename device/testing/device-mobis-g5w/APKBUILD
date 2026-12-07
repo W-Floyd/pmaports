@@ -36,6 +36,7 @@ source="
 	nura-ro.sh
 	nura-stick.sh
 	nura-boot-ok.service
+	nura-boot-ok.sh
 	30-nura.modules
 	40-micomd.files
 	mobis-g5w-micomd.service
@@ -81,6 +82,8 @@ package() {
 		"$pkgdir"/usr/share/mkinitfs/hooks-cleanup/nura-stick.sh
 	install -Dm755 "$srcdir"/mobis-g5w-logs.sh \
 		"$pkgdir"/usr/libexec/mobis-g5w-logs
+	install -Dm755 "$srcdir"/nura-boot-ok.sh \
+		"$pkgdir"/usr/libexec/nura-boot-ok
 	install -Dm644 "$srcdir"/mobis-g5w-modprobe.conf \
 		"$pkgdir"/usr/lib/modprobe.d/mobis-g5w.conf
 	install -Dm755 "$srcdir"/mobis-g5w-amp.sh \

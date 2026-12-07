@@ -8,7 +8,8 @@ ConditionPathExists=/mnt/nura-stick/nura/current
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'cd /mnt/nura-stick/nura && echo 0 > tries.new && mv tries.new tries && sync'
+ExecStart=/usr/libexec/nura-boot-ok
+TimeoutStartSec=90
 
 [Install]
 WantedBy=multi-user.target

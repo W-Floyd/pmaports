@@ -236,6 +236,11 @@ _kiosk() {
 	After=systemd-user-sessions.service livi-seatd.service getty@tty1.service
 	Requires=livi-seatd.service
 	Conflicts=getty@tty1.service
+	# A kiosk that will not stay up reboots the unit; NEMESIS.sh counts those
+	# boots (nura-boot-ok confirms none) and goes back to the other slot.
+	StartLimitIntervalSec=120
+	StartLimitBurst=3
+	StartLimitAction=reboot
 
 	[Service]
 	Type=simple
@@ -253,7 +258,8 @@ _kiosk() {
 	LimitRTPRIO=95
 	ExecStart=/usr/bin/livi
 	ExecStopPost=+/usr/bin/systemctl --no-block start getty@tty1.service
-	Restart=no
+	Restart=always
+	RestartSec=3
 
 	[Install]
 	WantedBy=multi-user.target
