@@ -74,6 +74,48 @@ while [ ! -b /dev/sda1 ] && [ ! -b /dev/sdb1 ] && [ "$n" -lt 20 ]; do
 done
 say "usb stick after ${n}s: $($BB ls /dev | $BB grep '^sd' | $BB tr '\n' ' ')"
 
+# SSH keys, for the sshd below: the stick's nura/keys/ holds them, so they
+# survive boots. Put your own there before the first boot, or replace them
+# later: authorized_keys (who may log in) and ssh_host_key (this unit's
+# identity). What is missing is made now: the host key, and a login key
+# pair (id_ed25519, whose public half becomes authorized_keys). Whoever holds
+# the stick holds that private key, so replace it with your own key.
+stage_keys() {
+	mkdir -p /etc/ssh /mnt/usb
+	export LD_LIBRARY_PATH=/opt/ap/lib
+	for p in /dev/sd[a-z]1 /dev/sd[a-z]; do
+		[ -b "$p" ] || continue
+		for t in vfat exfat ext4; do
+			$BB mount -t "$t" -o rw,sync "$p" /mnt/usb 2>/dev/null || continue
+			if [ -e /mnt/usb/NEMESIS.sh ]; then
+				k=/mnt/usb/nura/keys
+				$BB mkdir -p "$k"
+				if [ ! -s "$k/ssh_host_key" ]; then
+					$BB rm -f "$k/ssh_host_key" "$k/ssh_host_key.pub"
+					/opt/ap/bin/ssh-keygen -q -t ed25519 -N '' -C nura-host -f "$k/ssh_host_key" 2>/tmp/keygen.err || say "keys: host key: $(cat /tmp/keygen.err)"
+				fi
+				if [ ! -s "$k/authorized_keys" ]; then
+					$BB rm -f "$k/id_ed25519" "$k/id_ed25519.pub"
+					/opt/ap/bin/ssh-keygen -q -t ed25519 -N '' -C nura -f "$k/id_ed25519" 2>/tmp/keygen.err || say "keys: login key: $(cat /tmp/keygen.err)"
+					$BB cp "$k/id_ed25519.pub" "$k/authorized_keys"
+				fi
+				# FAT keeps no modes: sshd reads copies in RAM.
+				$BB cp "$k/ssh_host_key" /etc/ssh/ssh_host_rsa_key
+				$BB chmod 600 /etc/ssh/ssh_host_rsa_key
+				$BB cp "$k/authorized_keys" /etc/ssh/authorized_keys
+				$BB sync
+				$BB umount /mnt/usb
+				say "keys: from $p nura/keys"
+				return
+			fi
+			$BB umount /mnt/usb
+		done
+	done
+	say "keys: no writable USB stick: a host key for this boot only, no login keys"
+	/opt/ap/bin/ssh-keygen -q -t ed25519 -N '' -f /etc/ssh/ssh_host_rsa_key 2>/tmp/keygen.err || say "keys: host key: $(cat /tmp/keygen.err)"
+}
+stage_keys
+
 # The Boot Manager needs no network: start it at once. Its remote UI listens
 # on localhost, reached through the sshd below (ssh -L 8080:127.0.0.1:8080).
 bootmanager -panel /etc/bootmanager/kia-ev6.json -hold /tmp/hold -scan-retries 3 -android-boot boot -android-dtb dtb -android-cmdline /etc/bootmanager/android.cmdline -kexec "/opt/ap/bin/busybox ash /etc/kexec.sh" -kexec-prep "/opt/ap/bin/busybox ash /etc/kexec-prep.sh" -micom /dev/ttyAMA2 -micom-log /tmp/micomd.log -micom-tap /tmp/micomd.sock -dev-once /tmp/dev-once -logs /tmp/stage.log,/tmp/wifi-dmesg.log,/tmp/wifi-tools.log,/tmp/hostapd.log,/tmp/wpa_supplicant.log,/tmp/micomd.log,/tmp/fwl.log -rekexec "/opt/ap/bin/busybox ash /etc/rekexec.sh" &

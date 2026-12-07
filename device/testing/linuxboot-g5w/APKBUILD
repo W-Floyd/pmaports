@@ -6,7 +6,7 @@
 # initramfs. Same recipe as linuxboot-fogona, minus the kernel: here the kernel
 # is a separate payload and this package is the initramfs alone.
 #
-# Machine-specific files are not in the package: the SSH keys, android.cmdline,
+# Machine-specific files are not in the package: android.cmdline,
 # the Wi-Fi modules and vendor firmware. `nura usb` appends them as a second
 # cpio, which the kernel unpacks over this one.
 #
@@ -104,7 +104,7 @@ build() {
 		--allow-untrusted --repositories-file /dev/null \
 		-X $alpine/main -X $alpine/community -X /mnt/pmbootstrap/packages/edge \
 		busybox-static kexec-tools hostapd dnsmasq wpa_supplicant \
-		bluez bluez-deprecated bluez-btmon \
+		bluez bluez-deprecated bluez-btmon openssh-keygen \
 		e2fsprogs dosfstools exfatprogs f2fs-tools xfsprogs cryptsetup \
 		bootmanager-ui
 
@@ -114,7 +114,7 @@ build() {
 	mkdir -p "$_out"/ap/bin "$_out"/ap/lib "$_out"/fsck/usr/libexec/fsck \
 		"$_out"/fsck/usr/libexec/cryptsetup "$_out"/fsck/lib
 	for b in usr/sbin/hostapd usr/sbin/dnsmasq sbin/wpa_supplicant sbin/wpa_cli \
-		usr/sbin/kexec usr/bin/hciconfig usr/bin/hcitool usr/bin/btmon; do
+		usr/sbin/kexec usr/bin/hciconfig usr/bin/hcitool usr/bin/btmon usr/bin/ssh-keygen; do
 		cp -L "$_sys/$b" "$_out"/ap/bin/
 		_libs "$_sys/$b" "$_out"/ap/lib
 	done
