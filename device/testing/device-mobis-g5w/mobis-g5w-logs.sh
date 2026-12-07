@@ -21,6 +21,15 @@ while :; do
 		done
 		ps -eo pid,etime,args 2>&1 | grep -E 'gnome-shell|gdm|mutter|plymouth|splash|Xwayland|weston|cage|sway' | grep -v grep
 	} > "$D/display.txt" 2>&1
+	# What LIVI did: its kiosk and seat units, its compositor's own log (in the
+	# user's home, which is not on the stick), and any crash it left.
+	journalctl -b --no-pager -u livi-kiosk -u livi-seatd > "$D/kiosk.txt" 2>&1
+	coredumpctl list --no-pager > "$D/coredumps.txt" 2>&1
+	for l in /home/*/.config/LIVI/log; do
+		[ -d "$l" ] || continue
+		mkdir -p "$D/livi-log"
+		cp -f "$l"/* "$D/livi-log/" 2>/dev/null
+	done
 	sync
 	sleep 20
 done
