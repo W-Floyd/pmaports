@@ -55,6 +55,7 @@ makedepends_host="
 	"
 # net: rustup and cargo fetch the toolchain and the crates
 options="net !check !strip pmb:cross-native2"
+subpackages="$pkgname-kiosk:_kiosk:noarch"
 
 _target=armv7-unknown-linux-musleabihf
 _host=aarch64-unknown-linux-musl
@@ -202,6 +203,48 @@ package() {
 	Categories=Utility;
 	StartupWMClass=LIVI
 	EOF
+}
+
+# Boots straight into LIVI on tty1 (no desktop): upstream's kiosk unit with its
+# template fields filled in. Needs the image's user (pmbootstrap's "user") and
+# systemd-logind for the seat; the PAM service gives it a logind session
+# (XDG_RUNTIME_DIR) and the limits upstream's installer relies on.
+_kiosk() {
+	pkgdesc="Start LIVI on tty1 at boot"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	install -Dm644 /dev/stdin "$subpkgdir"/usr/lib/systemd/system/livi-kiosk.service <<-'EOF'
+	[Unit]
+	Description=LIVI kiosk
+	After=systemd-user-sessions.service systemd-logind.service getty@tty1.service
+	Conflicts=getty@tty1.service
+
+	[Service]
+	Type=simple
+	User=user
+	PAMName=livi-kiosk
+	WorkingDirectory=/home/user
+	TTYPath=/dev/tty1
+	TTYReset=yes
+	TTYVHangup=yes
+	StandardInput=tty-fail
+	StandardOutput=journal
+	StandardError=inherit
+	Environment=LIVI_KIOSK=1
+	ExecStart=/usr/bin/livi
+	ExecStopPost=+/usr/bin/systemctl --no-block start getty@tty1.service
+	Restart=no
+
+	[Install]
+	WantedBy=multi-user.target
+	EOF
+	install -Dm644 /dev/stdin "$subpkgdir"/etc/pam.d/livi-kiosk <<-'EOF'
+	auth     required pam_permit.so
+	account  required pam_permit.so
+	session  required pam_limits.so
+	session  required pam_systemd.so
+	EOF
+	mkdir -p "$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants
+	ln -s ../livi-kiosk.service "$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants/livi-kiosk.service
 }
 
 sha512sums=""
