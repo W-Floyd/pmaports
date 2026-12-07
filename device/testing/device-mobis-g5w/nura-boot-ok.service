@@ -1,0 +1,14 @@
+# Confirms the read-only slot this system booted from: NEMESIS.sh counts boots
+# in nura/tries and goes back to the other slot after 3 it did not see confirmed.
+[Unit]
+Description=Confirm the nura slot that booted
+After=multi-user.target livi-kiosk.service
+ConditionKernelCommandLine=pmos_root=/run/nura/root
+ConditionPathExists=/mnt/nura-stick/nura/current
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'cd /mnt/nura-stick/nura && echo 0 > tries.new && mv tries.new tries && sync'
+
+[Install]
+WantedBy=multi-user.target

@@ -15,6 +15,9 @@
 # (resize_root_filesystem). Nothing to do once the image is full size.
 . ./init_functions.sh
 
+# A read-only slot's command line: nura-ro.sh boots that.
+case " $(cat /proc/cmdline) " in *" pmos_root=/run/nura/root "*) exit 0 ;; esac
+
 # No micomd here: started this early, the unit reset within seconds of the jump.
 # mobis-g5w-micomd.service answers the micom from the real system.
 

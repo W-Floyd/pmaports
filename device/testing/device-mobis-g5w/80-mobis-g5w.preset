@@ -1,2 +1,3 @@
 disable tuned.service
 disable tuned-ppd.service
+enable nura-boot-ok.service
