@@ -3,8 +3,8 @@
 maintainer="Richard Acayan <mailingradian@gmail.com>"
 _flavor="postmarketos-qcom-sdm670"
 pkgname=linux-$_flavor
-pkgver=7.2.3_beta2
-pkgrel=0
+pkgver=7.3.7
+pkgrel=2
 pkgdesc="Mainline Kernel fork for SDM670/SDM710 devices"
 arch="aarch64"
 _carch="arm64"
@@ -29,6 +29,10 @@ makedepends="
 	pahole
 	perl
 	python3
+	rust
+	rust-bindgen
+	rust-src
+	rustfmt
 	zstd
 "
 
@@ -39,6 +43,7 @@ _tag="sdm670-v$pkgver"
 source="
 	https://gitlab.com/sdm670-mainline/linux/-/archive/$_tag/linux-$_tag.tar.gz
 	$_config
+	0001-arm64-dts-qcom-pyxis-Correct-the-board-compatible.patch
 "
 builddir="$srcdir/linux-$_tag"
 
@@ -76,6 +81,7 @@ package() {
 }
 
 sha512sums="
-73ed6172f7681218426e3d7887db18018f0bfc942426f4e5ed2cfe1f25055b7a83e80929298fb0e42869dd0f3d6759d19465d572cf16906012aee06823f6c859  linux-sdm670-v7.2.3_beta2.tar.gz
-ba5dbd97ac14c364e4cf221129574cd0261bdcda6fb341a4ad9f215ae1c52a704e8022b643055eee9767ea0b7546659192340adcbcd48d9be4f73d8043256aff  config-postmarketos-qcom-sdm670.aarch64
+85d9f8babe39d242b2150bd95bddc51f70c90eec5fda80bad804fc915563ed5a7ecb9428ea93a682268cacd7cffa1a0291b12c1427c43675f03ce33983667d4f  linux-sdm670-v7.3.7.tar.gz
+9d718d536d367ef2097ce393130f50990b2920794546db703dac346da0761e38e53a44933febe6db4bad59636589747c69a4e213be10bb240f8b335b6910e7ef  config-postmarketos-qcom-sdm670.aarch64
+32230508dfdd76c79ce73195df465ebfebfe450890658605cf221bce5ebce04bbdc07a410b6f040e129973e6aac7bed74c07c0a91fc478084904a1722d17f542  0001-arm64-dts-qcom-pyxis-Correct-the-board-compatible.patch
 "

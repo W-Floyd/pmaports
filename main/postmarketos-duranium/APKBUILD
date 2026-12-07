@@ -1,6 +1,6 @@
 maintainer="Clayton Craft <clayton@craftyguy.net>"
 pkgname=postmarketos-duranium
-pkgver=23
+pkgver=28
 pkgrel=0
 pkgdesc="Configuration for building and booting immutable postmarketOS images"
 url="https://wiki.postmarketos.org/wiki/Duranium_(Immutable_postmarketOS)"
@@ -13,9 +13,9 @@ depends="
 	e2fsprogs
 	erofs-utils
 	f0rmz
-	fwupd
 	postmarketos-base
 	!postmarketos-base-apk
+	postmarketos-base-core
 	postmarketos-base-systemd
 	shadow
 	shadow-subids
@@ -37,6 +37,7 @@ arch="noarch !x86 !armhf !ppc64le !s390x"
 license="GPL-3.0-or-later"
 subpackages="
 	$pkgname-initramfs
+	$pkgname-plasma
 	$pkgname-sysext-dev-tools:sysext_dev_tools
 	$pkgname-sysext-waydroid:sysext_waydroid
 "
@@ -160,7 +161,7 @@ initramfs() {
 }
 
 sysext_dev_tools() {
-	description="meta package for Duranium Developer Tools system extension"
+	pkgdesc="meta package for Duranium Developer Tools system extension"
 	depends=""
 
 	# android development
@@ -190,30 +191,34 @@ sysext_dev_tools() {
 	"
 
 	# support for running VMs / platform emulation
-	depends="
-		$depends
-		libvirt-client
-		libvirt-common-drivers
-		libvirt-daemon
-		libvirt-qemu
-		qemu
-		qemu-aarch64
-		qemu-arm
-		qemu-i386
-		qemu-img
-		qemu-loongarch64
-		qemu-modules
-		qemu-ppc64le
-		qemu-riscv64
-		qemu-system-aarch64
-		qemu-system-arm
-		qemu-system-i386
-		qemu-system-loongarch64
-		qemu-system-ppc64
-		qemu-system-riscv64
-		qemu-system-x86_64
-		qemu-x86_64
-	"
+	case "$CARCH" in
+	x86_64|aarch64|loongarch64|s390x|riscv64)
+		depends="
+			$depends
+			libvirt-client
+			libvirt-common-drivers
+			libvirt-daemon
+			libvirt-qemu
+			qemu
+			qemu-aarch64
+			qemu-arm
+			qemu-i386
+			qemu-img
+			qemu-loongarch64
+			qemu-modules
+			qemu-ppc64le
+			qemu-riscv64
+			qemu-system-aarch64
+			qemu-system-arm
+			qemu-system-i386
+			qemu-system-loongarch64
+			qemu-system-ppc64
+			qemu-system-riscv64
+			qemu-system-x86_64
+			qemu-x86_64
+		"
+		;;
+	esac
 
 	case "$CARCH" in
 	x86_64|riscv64)
@@ -230,7 +235,7 @@ sysext_dev_tools() {
 }
 
 sysext_waydroid() {
-	description="meta package for Duranium waydroid system extension"
+	pkgdesc="meta package for Duranium waydroid system extension"
 	depends="
 		waydroid
 		waydroid-nftrules
@@ -240,6 +245,14 @@ sysext_waydroid() {
 	# "manually" enable the rule for now, see:
 	# https://gitlab.postmarketos.org/postmarketOS/pmaports/-/merge_requests/7791
 	ln -s /usr/share/nftables.avail/51_waydroid.nft "$subpkgdir"/etc/nftables.d/
+}
+
+plasma() {
+	pkgdesc="Meta package for Plasma additions for immutable systems"
+	install_if="$pkgname discover"
+	depends="discover-backend-sysupdate"
+
+	mkdir -p "$subpkgdir"
 }
 
 sha512sums="
@@ -281,7 +294,7 @@ fc4bf2b78e25b3f04add2ef7fbcfe70f24f8a865526ea817252a6bc4585755d40873909c4a1eb37a
 9cda2c8cc6b9cd802cae9155a6f3ac90dc781dfddc22961c5d7a8fcd63c72a229e41ccadc2f3fa43fc0a4f3412f3b832cb6b9e85a1a2cabcad6c53c8fe4307b4  rootfs-usr-lib-tmpfiles.d-00-duranium-firmware-path.conf
 a51fa1cf454169183ff086c70a777eb3d23f2f70c8e75ec27f96d06fd964c354621736901b8a53e42dcf3e5e891ced8c0ea06b793d910fbdff8c5c3bea8dc7b9  rootfs-usr-lib-udev-rules.d-90-udisks-ignore-verity-hack.rules
 f34f2835f61c24f9477bb97410c40825843c9b0dac7664b2cd3d3d8316e3838b48517c4991718c10cc32905680eb98c5b17169b62264c773c60f4a6442953230  rootfs-usr-lib-udev-rules.d-98-mark-subpartitions-workaround.rules
-7f2b98edc7b485129ea862c5c852422e8996ffe0a2bdae3160b6c94667b4e345a1792164e3143d58cb1a51c3c6981381ad7610d709aba210bb61a0c883455476  rootfs-usr-share-duranium-f0rmz-firstboot.conf
+3d5b9b7eaa8b245cc61ac406875d6ec4403bd7a6c664775414343e0c96dde83b7812a0b4cc797aa30bc3f3dc61abeb1887894560dec7f04b4a2aef3830b61012  rootfs-usr-share-duranium-f0rmz-firstboot.conf
 619368ffc9dd1fd9c0f662c0bb8f407a6514c8b12611511d715f705874e3be24201b5046e631c476bd70d661ca45576df8fb10aa86cf11a7de9a79289b7a7806  rootfs-usr-bin-duranium-set-channel
 765797421f9123cdcf85e1496d01884cce1c8c304d15369b7eee32a8fc5abcd860dc5856c0d493f1cd3c6ad2a0ccdc4d6ba7d2ae356f0fc824dc16cdb84ebf37  rootfs-etc-profile.d-99-local-bin.sh
 2b9ed56b379d2392fd00919def8ab0cb1d9c50452bb9a6ce802eb458e41be542dd2f878cdd3c5c86f34fa40c1ee1d9d78a4bb9b9cc9c6e165c1d372fa7e50e35  rootfs-usr-libexec-duranium-first-boot
