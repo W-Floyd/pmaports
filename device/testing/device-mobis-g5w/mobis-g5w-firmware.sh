@@ -30,7 +30,8 @@ KEY=$(sha256sum "$0" | cut -d' ' -f1)
 cached() {
 	[ "$(cat "$CACHE/key" 2>/dev/null)" = "$KEY" ] || return 1
 	(cd "$CACHE/fw" && sha256sum -c ../sums >/dev/null 2>&1) || return 1
-	mkdir -p /run/fwl/target && cp -a "$CACHE/fw/." /run/fwl/target/
+	mkdir -p /run/fwl/target && cp -a "$CACHE/fw/." /run/fwl/target/ &&
+		printf %s /run/fwl/target > /sys/module/firmware_class/parameters/path
 }
 fetch() {
 	msm-firmware-loader --vendor generic --partitions system --copy --base /run/fwl \
