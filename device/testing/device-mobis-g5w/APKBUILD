@@ -37,6 +37,8 @@ source="
 	nura-stick.sh
 	nura-boot-ok.service
 	nura-boot-ok.sh
+	nura-stick-watch.sh
+	nura-stick-watch.service
 	30-nura.modules
 	40-micomd.files
 	mobis-g5w-micomd.service
@@ -84,6 +86,8 @@ package() {
 		"$pkgdir"/usr/libexec/mobis-g5w-logs
 	install -Dm755 "$srcdir"/nura-boot-ok.sh \
 		"$pkgdir"/usr/libexec/nura-boot-ok
+	install -Dm755 "$srcdir"/nura-stick-watch.sh \
+		"$pkgdir"/usr/libexec/nura-stick-watch
 	install -Dm644 "$srcdir"/mobis-g5w-modprobe.conf \
 		"$pkgdir"/usr/lib/modprobe.d/mobis-g5w.conf
 	install -Dm755 "$srcdir"/mobis-g5w-amp.sh \
@@ -134,8 +138,10 @@ systemd() {
 		"$subpkgdir"/usr/lib/systemd/system/mobis-g5w-logs.service
 	install -Dm644 "$srcdir"/nura-boot-ok.service \
 		"$subpkgdir"/usr/lib/systemd/system/nura-boot-ok.service
+	install -Dm644 "$srcdir"/nura-stick-watch.service \
+		"$subpkgdir"/usr/lib/systemd/system/nura-stick-watch.service
 	mkdir -p "$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants
-	for u in mobis-g5w-firmware mobis-g5w-micomd mobis-g5w-micom-livi mobis-g5w-hippod mobis-g5w-gpsd mobis-g5w-logs nura-boot-ok; do
+	for u in mobis-g5w-firmware mobis-g5w-micomd mobis-g5w-micom-livi mobis-g5w-hippod mobis-g5w-gpsd mobis-g5w-logs nura-boot-ok nura-stick-watch; do
 		ln -s ../$u.service \
 			"$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants/$u.service
 	done

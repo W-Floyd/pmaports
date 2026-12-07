@@ -24,6 +24,9 @@ url="https://github.com/W-Floyd/LIVI"
 arch="armv7"
 license="GPL-3.0-or-later"
 # What LIVI starts or loads at run time; tracedeps finds the linked libraries.
+# wayland-libs-server: the compositor loads libwayland-server.so.0 at run time
+# (wayland-backend's dlopen), which tracedeps cannot see; without it it panics
+# with "NoWaylandLib" at start.
 depends="
 	avahi
 	avahi-tools
@@ -37,6 +40,7 @@ depends="
 	pipewire-spa-bluez
 	pulseaudio-utils
 	util-linux-misc
+	wayland-libs-server
 	"
 makedepends_build="rustup cmake clang-dev pkgconf perl linux-headers"
 makedepends_host="

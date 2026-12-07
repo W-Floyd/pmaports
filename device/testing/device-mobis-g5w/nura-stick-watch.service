@@ -1,0 +1,11 @@
+[Unit]
+Description=Reboot when the USB stick is pulled
+After=local-fs.target
+ConditionPathIsMountPoint=/mnt/nura-stick
+
+[Service]
+ExecStart=/usr/libexec/nura-stick-watch
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
