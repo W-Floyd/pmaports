@@ -5,8 +5,8 @@
 #
 #   nura/current             A or B: the slot NEMESIS.sh boots, and passes as nura.slot=
 #   nura/<slot>/rootfs.sqfs  the root file system, squashfs, never written here
-#   nura/data.img            ext4, made once by the builder: the upper layer of
-#                            /etc, and /var and /home
+#   nura/data.img            ext4: the upper layer of /etc, and /var and /home;
+#                            made here if the stick does not already have one
 #
 # Only for a command line with pmos_root=/run/nura/root (the slot's cmdline);
 # nura-loop.sh boots nura/os.img otherwise. The whole root is mounted at
@@ -17,7 +17,8 @@
 # for a pmOS_boot partition.
 #
 # Hooks run as `sh hook`: only mounts and files reach init_2nd.sh. Test
-# overrides: NURA_CMDLINE, NURA_DEVS, NURA_STICK, NURA_SYSROOT, NURA_RUN.
+# overrides: NURA_CMDLINE, NURA_DEVS, NURA_STICK, NURA_SYSROOT, NURA_RUN,
+# NURA_DATA_MIB.
 [ -f ./init_functions.sh ] && . ./init_functions.sh
 command -v get_uptime_seconds >/dev/null ||
 	get_uptime_seconds() { cut -d. -f1 /proc/uptime; }
@@ -29,6 +30,7 @@ RUN=${NURA_RUN:-/run/nura}
 STICK=${NURA_STICK:-/run/nura-stick}
 SYSROOT=${NURA_SYSROOT:-/sysroot}
 DEVS=${NURA_DEVS:-"/dev/sd[a-z][0-9]* /dev/sd[a-z]"}
+DATA_MIB=${NURA_DATA_MIB:-1024}
 N=$STICK/nura
 
 die() { echo "nura: $*"; exit 1; }
@@ -91,13 +93,22 @@ ln -sf "$root" "$RUN/root"
 echo "$slot" > "$RUN/slot"
 echo "nura: root is slot $slot ($root)"
 
-# data.img, or RAM when it is missing or broken: the system still boots, and
-# forgets its changes.
+# data.img, made now if the stick has none yet, or RAM when it cannot be made
+# or is broken: the system still boots, and forgets its changes.
 D=$RUN/data
 mkdir -p "$D"
 data_img() {
 	local dloop rc
-	[ -f "$N/data.img" ] || { echo "nura: no nura/data.img"; return 1; }
+	if [ ! -f "$N/data.img" ]; then
+		echo "nura: making nura/data.img (${DATA_MIB} MiB)"
+		# FAT has no holes: fallocate (or, failing that, truncate) sizes it in
+		# full before mkfs.ext4 writes to it, as the builder's own make does.
+		fallocate -l "${DATA_MIB}M" "$N/data.img.new" 2>/dev/null ||
+			truncate -s "${DATA_MIB}M" "$N/data.img.new" || { echo "nura: cannot allocate data.img"; return 1; }
+		mkfs.ext4 -q -F -L nura_data -E root_owner=0:0,lazy_itable_init=0,lazy_journal_init=0 "$N/data.img.new" ||
+			{ echo "nura: mkfs.ext4 failed"; rm -f "$N/data.img.new"; return 1; }
+		mv "$N/data.img.new" "$N/data.img"
+	fi
 	dloop=$(losetup --show -f "$N/data.img") || { echo "nura: cannot attach data.img"; return 1; }
 	# Power goes with the ignition: replay the journal, and repair rather than
 	# stop, since nobody is there to run fsck.
