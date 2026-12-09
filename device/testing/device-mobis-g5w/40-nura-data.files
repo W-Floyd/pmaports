@@ -1,0 +1,3 @@
+/usr/bin/mke2fs
+/usr/bin/mkfs.ext4
+/etc/mke2fs.conf

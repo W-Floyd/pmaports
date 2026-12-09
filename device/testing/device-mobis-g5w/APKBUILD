@@ -11,6 +11,7 @@ options="!check !archcheck"
 # rsync and gpsd-clients are for testing only: updates to the running unit over
 # Wi-Fi (usb/sync -w), and gpspipe/cgps to look at what gpsd serves.
 depends="
+	e2fsprogs
 	go-msm-firmware-loader
 	gpsd
 	gpsd-clients
@@ -42,6 +43,7 @@ source="
 	nura-stick-watch.service
 	30-nura.modules
 	40-micomd.files
+	40-nura-data.files
 	mobis-g5w-micomd.service
 	mobis-g5w-micom-livi.service
 	mobis-g5w-hippod.service
@@ -89,6 +91,9 @@ package() {
 	# micomd goes into the initramfs, which starts it before the grow.
 	install -Dm644 "$srcdir"/40-micomd.files \
 		"$pkgdir"/usr/share/mkinitfs/files/40-micomd.files
+	# nura-ro.sh makes nura/data.img when the stick has none.
+	install -Dm644 "$srcdir"/40-nura-data.files \
+		"$pkgdir"/usr/share/mkinitfs/files/40-nura-data.files
 	# The last step before the switch: the stick stays reachable from the system.
 	install -Dm644 "$srcdir"/nura-stick.sh \
 		"$pkgdir"/usr/share/mkinitfs/hooks-cleanup/nura-stick.sh
