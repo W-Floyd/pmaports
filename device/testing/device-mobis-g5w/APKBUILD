@@ -15,6 +15,7 @@ depends="
 	gpsd
 	gpsd-clients
 	hippod
+	jq
 	linux-tcc803x
 	micom-livi
 	micomd
@@ -57,6 +58,7 @@ source="
 	livi-pipewire-pulse.service
 	nura-livi-shell.conf
 	nura-livi-shell-core.conf
+	nura-livi-migrate.sh
 	nura-no-polkit-vconsole.conf
 	mobis-g5w-tmp.conf
 	80-mobis-g5w.preset
@@ -94,6 +96,8 @@ package() {
 		"$pkgdir"/usr/libexec/mobis-g5w-logs
 	install -Dm755 "$srcdir"/nura-boot-ok.sh \
 		"$pkgdir"/usr/libexec/nura-boot-ok
+	install -Dm755 "$srcdir"/nura-livi-migrate.sh \
+		"$pkgdir"/usr/libexec/nura-livi-migrate
 	install -Dm755 "$srcdir"/nura-stick-watch.sh \
 		"$pkgdir"/usr/libexec/nura-stick-watch
 	install -Dm644 "$srcdir"/mobis-g5w-modprobe.conf \
@@ -105,7 +109,9 @@ package() {
 	# LIVI's first-run settings for this head unit (its preset.d, see
 	# livi-core config_file.rs): wlan0 as a 5 GHz access point, which wireless
 	# Android Auto needs; hippod's GNSS pty; key bindings matching micomd's
-	# keymap; kiosk mode; the panel's size. The car's own values belong to its
+	# keymap; kiosk mode; the panel's size; the MFi auth coprocessor on i2c-0 with
+	# its reset line, gpa 11, held high (stock auth-cp node, libCarPlay's 0x22).
+	# The car's own values belong to its
 	# variant, not here, except the 2024 EV6 Long Range's, for Android Auto's
 	# energy model: CCS1 and J1772, 10.9 kW AC and 240 kW DC (kiamedia.com 2024
 	# EV6 specifications); road load from the EPA 2024 test car list, Long Range
