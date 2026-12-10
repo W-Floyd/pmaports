@@ -39,6 +39,7 @@ _commit=
 source="
 	$pkgname-$_commit.tar.gz
 	tcc803x.config
+	kgzip-store
 "
 builddir="$srcdir/$pkgname-$_commit"
 
@@ -60,8 +61,10 @@ prepare() {
 
 build() {
 	unset LDFLAGS
+	# The zImage's payload stored, not compressed (kgzip-store): delta updates.
 	make ARCH="$_carch" CC="${CC:-gcc}" \
 		KBUILD_BUILD_VERSION="$((pkgrel + 1))-$_flavor" \
+		KGZIP="sh $srcdir/kgzip-store" \
 		zImage dtbs modules
 }
 
