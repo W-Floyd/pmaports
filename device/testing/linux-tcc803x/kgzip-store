@@ -1,5 +1,5 @@
 #!/bin/sh
 # The kernel's gzip for the zImage's payload ($(KGZIP) -n -f -9, stdin to
 # stdout): stored blocks, not compressed, so a release's zImage is a small
-# xdelta3 from the one before. Deterministic: no name, mtime 0.
-exec python3 -c 'import gzip, sys; sys.stdout.buffer.write(gzip.compress(sys.stdin.buffer.read(), 0, mtime=0))'
+# xdelta3 from the one before. pigz -0 -n is deterministic (no name, mtime 0).
+exec pigz -0 -n -c

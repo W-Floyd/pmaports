@@ -28,6 +28,7 @@ makedepends="
 	flex
 	openssl-dev
 	perl
+	pigz
 	python3
 	xz
 	zstd
