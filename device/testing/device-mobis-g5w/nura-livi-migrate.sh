@@ -20,3 +20,25 @@ if [ ! -e "$m" ]; then
 	done
 	touch "$m"
 fi
+
+# The Wi-Fi regulatory domain: the car's market (micomd -country, from the
+# micom's country code), in place of LIVI's default, DE. A preset for a config
+# yet to be written; a config still on DE moves over once. An unmapped code
+# leaves LIVI's choice.
+c=$(micomd -country 2>/dev/null) || c=
+case $c in
+[A-Z][A-Z])
+	printf '{"country":"%s"}\n' "$c" > /run/livi-shell/nura-country.json
+	m=$d/.nura-country
+	if [ ! -e "$m" ]; then
+		for f in "$d/config.json" "$d/backup.json"; do
+			[ -e "$f" ] || continue
+			jq -e '(.country // "DE") == "DE"' "$f" >/dev/null || continue
+			jq --arg c "$c" '.country = $c' "$f" > "$f.nura" &&
+				cat "$f.nura" > "$f" && rm "$f.nura" &&
+				echo "nura: ${f##*/}: Wi-Fi country $c"
+		done
+		touch "$m"
+	fi
+	;;
+esac

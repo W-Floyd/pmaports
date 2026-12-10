@@ -23,6 +23,7 @@ depends="
 	postmarketos-base
 	postmarketos-mkinitfs
 	rsync
+	wireless-regdb
 "
 makedepends="devicepkg-dev"
 subpackages="
@@ -44,6 +45,7 @@ source="
 	30-nura.modules
 	40-micomd.files
 	40-nura-data.files
+	40-regdb.files
 	mobis-g5w-micomd.service
 	mobis-g5w-micom-livi.service
 	mobis-g5w-hippod.service
@@ -94,6 +96,11 @@ package() {
 	# nura-ro.sh makes nura/data.img when the stick has none.
 	install -Dm644 "$srcdir"/40-nura-data.files \
 		"$pkgdir"/usr/share/mkinitfs/files/40-nura-data.files
+	# cfg80211 reads the regulatory database once, at about 1.8 s, while the
+	# initramfs is the root, and never again (reg.c query_regdb_file): without
+	# it here, no country is applied and the AP runs on the world domain.
+	install -Dm644 "$srcdir"/40-regdb.files \
+		"$pkgdir"/usr/share/mkinitfs/files/40-regdb.files
 	# The last step before the switch: the stick stays reachable from the system.
 	install -Dm644 "$srcdir"/nura-stick.sh \
 		"$pkgdir"/usr/share/mkinitfs/hooks-cleanup/nura-stick.sh
