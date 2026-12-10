@@ -22,7 +22,7 @@ subpackages="micom-livi:livi"
 # net: go fetches the module. No check: the link needs the hardware.
 options="net !check"
 
-_ver=v0.0.0-20261209062623-0780999bcaba
+_ver=v0.0.0-20261210221611-89f17cd18b75
 
 source=""
 builddir="$srcdir"
