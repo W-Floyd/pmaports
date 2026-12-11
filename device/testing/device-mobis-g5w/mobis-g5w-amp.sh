@@ -6,11 +6,12 @@
 #   mute: 0x020B set; the first unmute brings the amp up as stock does on a
 #   source switch (set, mode Media, volume, then 0x0238 release), later ones
 #   only release.
-#   volume: the I2S card's "Master Playback Volume" (0-35, no register behind
-#   it), which the sound server takes for hardware volume, so the samples stay
-#   at full scale; each change becomes a 0x0203 frame at that level. Every
-#   session starts at START, not at what the last one left: the amp's ceiling
-#   is too loud to come back to unasked. So nothing is ever stored: each frame
+#   volume: the I2S card's "Master Playback Volume", the stock volume screen's
+#   levels 0-45 (no register behind it), which the sound server takes for
+#   hardware volume, so the samples stay at full scale; each change becomes a
+#   0x0203 frame with the value stock sends for that level (RAW). Every session
+#   starts at START, not at what the last one left: the amp's ceiling is too
+#   loud to come back to unasked. So nothing is ever stored: each frame
 #   carries bit 7, stock's "don't keep as the last volume", as stock sets for
 #   a volume it won't return to (MicomAudioService.sendVolumeCommandToMicom).
 #   Without it the micom writes its EEPROM on every step of the knob.
@@ -18,9 +19,13 @@ C=/run/micomd.ctl
 SET=ff850201020b0003020170
 MODE=ff850201020100030e0077
 REL=ff85020102380003020042
-# without the card's control (an older kernel), the lowest volume stock sent
-FALLBACK=22
-START=40%
+# The value stock sends the micom for each of its levels 0-45, from a sweep of
+# the stock volume screen on an EV6 (go-micomd's main_volume).
+RAW="0 5 12 18 22 25 28 31 33 35 37 39 40 41 42 43 44 45 46 47 48 49 50 51
+52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 69 71 72 73 74 75"
+# A session's first level, and the level without the card's control (an older kernel).
+START=6
+FALLBACK=6
 
 # Fails while the socket is unreachable: micomd recreates it root-only when it
 # moves to the car's variant, before its unit hands it to wheel again.
@@ -32,16 +37,20 @@ level() {
 	echo "${v:-$FALLBACK}"
 }
 
-# 0x0203, header 85 02 01 02, payload level | 0x80; the checksum works out to
-# 0x7a XOR the payload.
+# 0x0203, header 85 02 01 02, payload RAW's value for the level | 0x80; the
+# checksum works out to 0x7a XOR the payload.
 volume_frame() {
+	n=$1
+	set -- $RAW
+	shift "$n"
 	b=$(($1 | 0x80))
 	printf 'ff85020102030002%02x%02x' $b $((0x7a ^ b))
 }
 
 # micomd's control socket and the sound server come up with the shell.
 until [ -S "$C" ] && pactl info >/dev/null 2>&1; do sleep 1; done
-pactl set-sink-volume @DEFAULT_SINK@ "$START"
+amixer -c 0 -q cset name='Master Playback Volume' "$START" 2>/dev/null ||
+	pactl set-sink-volume @DEFAULT_SINK@ 40%
 
 # A step counts as done only once micomd took its frames; a failed one is
 # retried on the next event or tick.
