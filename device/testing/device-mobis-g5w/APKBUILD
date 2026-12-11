@@ -42,6 +42,10 @@ source="
 	nura-boot-ok.sh
 	nura-stick-watch.sh
 	nura-stick-watch.service
+	nura-bt-pan.sh
+	nura-bt-pan-dhcp.sh
+	nura-bt-pan.service
+	nura-bnep.conf
 	30-nura.modules
 	40-micomd.files
 	40-nura-data.files
@@ -113,6 +117,12 @@ package() {
 		"$pkgdir"/usr/libexec/nura-livi-migrate
 	install -Dm755 "$srcdir"/nura-stick-watch.sh \
 		"$pkgdir"/usr/libexec/nura-stick-watch
+	install -Dm755 "$srcdir"/nura-bt-pan.sh \
+		"$pkgdir"/usr/libexec/nura-bt-pan
+	install -Dm755 "$srcdir"/nura-bt-pan-dhcp.sh \
+		"$pkgdir"/usr/libexec/nura-bt-pan-dhcp
+	install -Dm644 "$srcdir"/nura-bnep.conf \
+		"$pkgdir"/usr/lib/modules-load.d/nura-bnep.conf
 	install -Dm644 "$srcdir"/mobis-g5w-modprobe.conf \
 		"$pkgdir"/usr/lib/modprobe.d/mobis-g5w.conf
 	install -Dm755 "$srcdir"/mobis-g5w-amp.sh \
@@ -169,11 +179,13 @@ systemd() {
 		"$subpkgdir"/usr/lib/systemd/system/nura-boot-ok.service
 	install -Dm644 "$srcdir"/nura-stick-watch.service \
 		"$subpkgdir"/usr/lib/systemd/system/nura-stick-watch.service
+	install -Dm644 "$srcdir"/nura-bt-pan.service \
+		"$subpkgdir"/usr/lib/systemd/system/nura-bt-pan.service
 	mkdir -p "$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants
 	# livi-shell is in the list for the LIVI profile (its package leaves it
 	# disabled, for the desktop images): a link to a unit an image does not
 	# have is ignored.
-	for u in mobis-g5w-firmware mobis-g5w-micomd mobis-g5w-micom-livi mobis-g5w-hippod mobis-g5w-gpsd mobis-g5w-logs nura-boot-ok nura-stick-watch livi-shell; do
+	for u in mobis-g5w-firmware mobis-g5w-micomd mobis-g5w-micom-livi mobis-g5w-hippod mobis-g5w-gpsd mobis-g5w-logs nura-boot-ok nura-stick-watch nura-bt-pan livi-shell; do
 		ln -s ../$u.service \
 			"$subpkgdir"/usr/lib/systemd/system/multi-user.target.wants/$u.service
 	done

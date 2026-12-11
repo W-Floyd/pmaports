@@ -1,0 +1,12 @@
+[Unit]
+Description=Internet through a paired phone's Bluetooth sharing
+After=bluetooth.service systemd-resolved.service
+Requires=bluetooth.service
+
+[Service]
+ExecStart=/usr/libexec/nura-bt-pan
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
