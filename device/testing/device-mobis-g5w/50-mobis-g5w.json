@@ -5,7 +5,6 @@
   "wifiChannelWidth": 40,
   "gpsEnabled": true,
   "gpsDevice": "/run/gps-livi",
-  "carPlayMfiI2cBus": 0,
   "carPlayMfiPowerGpio": 11,
   "kiosk": { "main": true },
   "dashboard": { "main": false },
