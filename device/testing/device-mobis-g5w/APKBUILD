@@ -64,6 +64,7 @@ source="
 	nura-livi-shell-core.conf
 	nura-livi-migrate.sh
 	nura-no-polkit-vconsole.conf
+	mobis-g5w-system.conf
 	mobis-g5w-tmp.conf
 	80-mobis-g5w.preset
 	50-mobis-g5w.json
@@ -182,6 +183,8 @@ systemd() {
 	# RAM (10-min-memory.conf); this unit has 1.6 GB and no swap.
 	install -Dm644 "$srcdir"/mobis-g5w-tmp.conf \
 		"$subpkgdir"/usr/lib/systemd/system/tmp.mount.d/50-mobis-g5w.conf
+	install -Dm644 "$srcdir"/mobis-g5w-system.conf \
+		"$subpkgdir"/usr/lib/systemd/system.conf.d/50-mobis-g5w.conf
 	# No tuned: the kernel has no cpufreq or cpuidle driver, so its profile
 	# sets nothing, yet its and tuned-ppd's Python start-up took 13 s of a cold
 	# boot alongside the shell's. Ahead of postmarketos-base-systemd's
