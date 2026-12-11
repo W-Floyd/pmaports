@@ -58,6 +58,7 @@ source="
 	mobis-g5w-gpsd.service
 	mobis-g5w-logs.sh
 	mobis-g5w-logs.service
+	nura-shutdown-log.sh
 	mobis-g5w-modprobe.conf
 	mobis-g5w-amp.sh
 	mobis-g5w-amp.service
@@ -113,6 +114,8 @@ package() {
 		"$pkgdir"/usr/share/mkinitfs/hooks-cleanup/nura-stick.sh
 	install -Dm755 "$srcdir"/mobis-g5w-logs.sh \
 		"$pkgdir"/usr/libexec/mobis-g5w-logs
+	install -Dm755 "$srcdir"/nura-shutdown-log.sh \
+		"$pkgdir"/usr/lib/systemd/system-shutdown/nura-shutdown-log
 	install -Dm755 "$srcdir"/nura-boot-ok.sh \
 		"$pkgdir"/usr/libexec/nura-boot-ok
 	install -Dm755 "$srcdir"/nura-livi-migrate.sh \
