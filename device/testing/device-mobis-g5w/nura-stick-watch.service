@@ -1,5 +1,8 @@
 [Unit]
 Description=Reboot when the USB stick is pulled
+# No default dependencies: those stop it first thing in a shutdown, so a
+# shutdown that hangs could not be ended by pulling the stick.
+DefaultDependencies=no
 After=local-fs.target
 ConditionPathIsMountPoint=/mnt/nura-stick
 
