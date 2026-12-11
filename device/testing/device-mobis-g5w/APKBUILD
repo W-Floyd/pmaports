@@ -46,6 +46,8 @@ source="
 	nura-bt-pan-dhcp.sh
 	nura-bt-pan.service
 	nura-bnep.conf
+	mobis-g5w-pipewire.conf
+	mobis-g5w-wireplumber.conf
 	30-nura.modules
 	40-micomd.files
 	40-nura-data.files
@@ -123,6 +125,10 @@ package() {
 		"$pkgdir"/usr/libexec/nura-bt-pan-dhcp
 	install -Dm644 "$srcdir"/nura-bnep.conf \
 		"$pkgdir"/usr/lib/modules-load.d/nura-bnep.conf
+	install -Dm644 "$srcdir"/mobis-g5w-pipewire.conf \
+		"$pkgdir"/usr/share/pipewire/pipewire.conf.d/50-mobis-g5w.conf
+	install -Dm644 "$srcdir"/mobis-g5w-wireplumber.conf \
+		"$pkgdir"/usr/share/wireplumber/wireplumber.conf.d/50-mobis-g5w.conf
 	install -Dm644 "$srcdir"/mobis-g5w-modprobe.conf \
 		"$pkgdir"/usr/lib/modprobe.d/mobis-g5w.conf
 	install -Dm755 "$srcdir"/mobis-g5w-amp.sh \
