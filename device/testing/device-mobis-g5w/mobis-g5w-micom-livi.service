@@ -19,7 +19,9 @@ Wants=mobis-g5w-micomd.service mobis-g5w-gpsd.service
 # window, sent back while parked (micomd's -allow-dangerous-msg).
 # -ev-charge-writes (off until a first write is checked in the car): LIVI's
 # changes of the AC/DC charge limits and AC charging current, likewise.
-ExecStart=/usr/bin/micom-livi -tap /run/micomd.sock -url http://127.0.0.1:4000/telemetry -capacity-kwh 77.4 -input /run/micomd.input -units imperial -gpsd 127.0.0.1:2947 -precondition -ev-schedule-writes
+# -ev-utility-writes: LIVI's request to turn utility mode on, parked (tried on
+# the unit 2026-12-10); the car keeps it until it is restarted.
+ExecStart=/usr/bin/micom-livi -tap /run/micomd.sock -url http://127.0.0.1:4000/telemetry -capacity-kwh 77.4 -input /run/micomd.input -units imperial -gpsd 127.0.0.1:2947 -precondition -ev-schedule-writes -ev-utility-writes
 Restart=on-failure
 RestartSec=5
 ProtectSystem=full
